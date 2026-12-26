@@ -1,0 +1,2004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Threshold" />
+  <meta name="theme-color" content="#F7F6F2" />
+  <title>Threshold — Not offline forever. Just less automatic.</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Editorial & Grotesque Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            serif: ['Instrument Serif', 'Georgia', 'serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            paper: '#F7F6F2',
+            surface: '#ECEAE4',
+            sage: '#6F8A61',
+            sageLight: '#9EB391',
+            sagePale: '#C8D6BE',
+            cream: '#EFECE3',
+            vermilion: '#DF4326',
+            coral: '#E0644B',
+            obsidian: '#0D0F12',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #F7F6F2;
+      color: #141413;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overscroll-behavior-y: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .safe-top {
+      padding-top: calc(var(--safe-top) + 1rem);
+    }
+    .safe-bottom {
+      padding-bottom: calc(var(--safe-bottom) + 1.25rem);
+    }
+
+    /* Dark Atmospheric Obsidian Gatekeeper Background */
+    .gatekeeper-bg {
+      background: radial-gradient(circle at 50% 16%, #1C2621 0%, #111518 48%, #0D0F12 100%);
+    }
+
+    /* Perforated Tear-Off Ticket Styling */
+    .ticket-card {
+      position: relative;
+      background: #EFECE3;
+      color: #141413;
+      border-radius: 20px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.38);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .ticket-notch-left,
+    .ticket-notch-right {
+      position: absolute;
+      top: 50%;
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      transform: translateY(-50%);
+      z-index: 10;
+    }
+    .ticket-notch-left { left: -11px; }
+    .ticket-notch-right { right: -11px; }
+
+    .ticket-stub {
+      touch-action: pan-y;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    }
+    .ticket-stub.dragging {
+      transition: none;
+    }
+    .ticket-stub.torn {
+      transform: translateX(135%) rotate(11deg) !important;
+      opacity: 0 !important;
+      pointer-events: none;
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.38s ease;
+    }
+
+    /* Blinking Sage Cursor */
+    @keyframes blinkSage {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+    .sage-caret {
+      animation: blinkSage 1.05s infinite;
+    }
+
+    /* Subtle Drifting Birds in Scenic Focus Mode */
+    @keyframes birdDrift1 {
+      0% { transform: translate(-10vw, 0px) scale(0.9); opacity: 0; }
+      10% { opacity: 0.75; }
+      50% { transform: translate(45vw, -18px) scale(1); opacity: 0.8; }
+      90% { opacity: 0.65; }
+      100% { transform: translate(110vw, -6px) scale(0.85); opacity: 0; }
+    }
+    @keyframes birdDrift2 {
+      0% { transform: translate(-15vw, 14px) scale(0.7); opacity: 0; }
+      15% { opacity: 0.6; }
+      60% { transform: translate(55vw, -10px) scale(0.8); opacity: 0.65; }
+      100% { transform: translate(115vw, 8px) scale(0.65); opacity: 0; }
+    }
+    .bird-1 { animation: birdDrift1 34s linear infinite; }
+    .bird-2 { animation: birdDrift2 46s linear infinite 9s; }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Toggle Switch */
+    .toggle-track { transition: background-color 0.22s ease; }
+    .toggle-thumb { transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+    /* Glowing Strictness Orb */
+    .strict-orb {
+      box-shadow: 0 0 18px rgba(255, 255, 255, 0.95), 0 4px 12px rgba(0, 0, 0, 0.18);
+      transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Hide scrollbar for horizontal chips */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen bg-paper text-[#141413] selection:bg-sagePale selection:text-[#141413]">
+
+  <!-- ==================== ACTIVE EMERGENCY PASS BANNER ==================== -->
+  <div id="emergencyBanner" class="hidden fixed top-0 inset-x-0 z-50 bg-vermilion text-white px-5 py-3 flex items-center justify-between shadow-lg" style="padding-top: calc(var(--safe-top) + 0.65rem);">
+    <div class="flex items-center gap-2.5 text-sm font-semibold">
+      <span class="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></span>
+      <span>Emergency Pass Active</span>
+      <span id="emergencyBannerTimer" class="font-mono bg-black/20 px-2 py-0.5 rounded-md text-xs">29:59</span>
+    </div>
+    <button onclick="endEmergencyPass()" class="text-xs font-semibold bg-white/20 hover:bg-white/30 px-3.5 py-1.5 rounded-full transition">
+      End Pass
+    </button>
+  </div>
+
+  <!-- ==================== MAIN APP SHELL ==================== -->
+  <div id="appShell" class="min-h-screen flex flex-col pb-28 md:pb-32">
+
+    <!-- Top Editorial Header -->
+    <header id="mainHeader" class="sticky top-0 z-30 bg-paper/90 backdrop-blur-md border-b border-black/5 px-5 sm:px-8 pb-4 safe-top">
+      <div class="max-w-5xl mx-auto flex items-center justify-between gap-4">
+        <button onclick="switchTab('limits')" class="flex items-center gap-3 text-left group">
+          <svg width="26" height="30" viewBox="0 0 26 30" fill="none" class="shrink-0">
+            <rect x="6" y="3" width="14" height="22" rx="1.5" stroke="#141413" stroke-width="2" />
+            <line x1="1" y1="26" x2="25" y2="26" stroke="#141413" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          <div>
+            <div class="font-display font-extrabold text-xl tracking-[-0.04em] leading-none text-[#141413]">Threshold</div>
+            <div class="text-[11px] sm:text-xs text-neutral-500 font-medium mt-0.5 hidden sm:block">Not offline forever. Just less automatic.</div>
+          </div>
+        </button>
+
+        <div class="flex items-center gap-2.5">
+          <div id="activePassesPill" class="hidden items-center gap-1.5 bg-sagePale/60 text-[#2B3D24] px-3 py-1.5 rounded-full text-xs font-semibold">
+            <span class="w-2 h-2 rounded-full bg-sage animate-pulse"></span>
+            <span id="activePassesCount">1 Active Pass</span>
+          </div>
+          <button onclick="openEmergencyModal()" class="flex items-center gap-1.5 bg-vermilion/10 hover:bg-vermilion/20 text-vermilion px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition active:scale-95">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            <span>Emergency Pass</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== VIEW 1: LIMITS & DASHBOARD ==================== -->
+    <main id="view-limits" class="view-section flex-1 px-5 sm:px-8 pt-6 sm:pt-8 max-w-5xl w-full mx-auto animate-fade-up">
+      <div class="mb-7">
+        <h1 class="font-display font-extrabold text-3xl sm:text-4xl tracking-[-0.03em] text-[#141413]">
+          Pick your apps. Set your limits.
+        </h1>
+        <p class="text-neutral-500 text-sm sm:text-base mt-1.5">
+          Adjust daily allowances or tap <span class="font-semibold text-[#141413]">Open / Test Threshold</span> on any app.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left Column: Kinetic Stepper & App List -->
+        <div class="lg:col-span-7 space-y-5">
+
+          <!-- Kinetic Daily Limit Stepper Card -->
+          <div class="bg-surface rounded-3xl p-5 sm:p-6 border border-black/5">
+            <div class="flex items-center justify-between gap-3 mb-4">
+              <div class="flex items-center gap-3 min-w-0">
+                <div id="stepperAppIcon" class="w-11 h-11 rounded-2xl flex items-center justify-center bg-white shadow-sm shrink-0"></div>
+                <div class="truncate">
+                  <div class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Selected App</div>
+                  <div id="stepperAppName" class="font-display font-bold text-lg text-[#141413] truncate">TikTok</div>
+                </div>
+              </div>
+              <button onclick="launchShieldForApp(state.selectedAppId)" class="bg-[#141413] hover:bg-neutral-800 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-full transition active:scale-95 flex items-center gap-1.5 shrink-0">
+                <span>Open / Test Threshold</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+              </button>
+            </div>
+
+            <div class="bg-paper rounded-2xl p-4 sm:p-5 flex items-center justify-between border border-black/5">
+              <button onclick="stepLimit(-1)" aria-label="Decrease daily limit" class="w-14 h-14 rounded-2xl bg-surface hover:bg-neutral-200 flex items-center justify-center text-2xl font-bold text-[#141413] transition active:scale-90">
+                −
+              </button>
+              <div class="text-center">
+                <div class="text-xs font-semibold uppercase tracking-widest text-neutral-400">Daily limit</div>
+                <div id="stepperLimitValue" class="font-display font-extrabold text-4xl sm:text-5xl tracking-tight text-[#141413] mt-0.5">30 min</div>
+              </div>
+              <button onclick="stepLimit(1)" aria-label="Increase daily limit" class="w-14 h-14 rounded-2xl bg-surface hover:bg-neutral-200 flex items-center justify-center text-2xl font-bold text-[#141413] transition active:scale-90">
+                +
+              </button>
+            </div>
+          </div>
+
+          <!-- Monitored Apps List -->
+          <div class="bg-white/85 rounded-3xl border border-black/5 overflow-hidden shadow-sm">
+            <div class="px-5 py-4 border-b border-black/5 flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-neutral-500">Monitored Apps</span>
+              <button onclick="openAddAppModal()" class="text-xs font-semibold text-sage hover:text-[#556D49] flex items-center gap-1 px-3 py-1.5 rounded-full bg-sagePale/35 transition active:scale-95">
+                <span>+ Add App</span>
+              </button>
+            </div>
+            <div id="appsListContainer" class="divide-y divide-black/5">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: On-Device Screen Time & Recent Log -->
+        <div class="lg:col-span-5 space-y-5">
+
+          <div class="bg-white/90 rounded-3xl p-5 sm:p-6 border border-black/5 shadow-sm">
+            <div class="flex items-start justify-between mb-4">
+              <div>
+                <div class="text-xs font-bold uppercase tracking-wider text-neutral-400">Daily Average</div>
+                <div class="font-display font-extrabold text-3xl sm:text-4xl tracking-tight text-[#141413] mt-0.5">3h 42m</div>
+              </div>
+              <div class="bg-sagePale/40 text-[#2E4226] text-xs font-semibold px-3 py-1 rounded-full">
+                −18% vs last wk
+              </div>
+            </div>
+
+            <div class="mt-5 mb-4">
+              <div id="screenTimeChart" class="grid grid-cols-7 gap-2 items-end h-32 pt-4"></div>
+            </div>
+
+            <div class="mt-4 pt-3.5 border-t border-black/5 flex items-center gap-2 text-xs text-neutral-500">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-sage shrink-0">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+              <span>Screen Time report stays on device · Not sent to the AI</span>
+            </div>
+          </div>
+
+          <div class="bg-surface rounded-3xl p-5 sm:p-6 border border-black/5">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="font-display font-bold text-base text-[#141413]">Recent Activity</h2>
+              <div class="text-xs font-semibold text-sage" id="resistStreakBadge">0 Mindful Resists</div>
+            </div>
+            <div id="activityLogList" class="space-y-2.5 max-h-64 overflow-y-auto pr-1"></div>
+          </div>
+
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== VIEW 2: THRESHOLD SHIELD & AI GATEKEEPER ==================== -->
+    <main id="view-checkin" class="view-section hidden fixed inset-0 z-40 gatekeeper-bg text-white flex flex-col">
+
+      <!-- STEP 1: DARK OBSIDIAN THRESHOLD SHIELD -->
+      <div id="shieldStep" class="flex-1 flex flex-col items-center justify-between px-6 max-w-xl w-full mx-auto safe-top safe-bottom">
+        <div class="w-full flex items-center justify-between pt-2">
+          <div class="flex items-center gap-2 bg-white/10 backdrop-blur-md px-3.5 py-2 rounded-full border border-white/10">
+            <span class="w-2 h-2 rounded-full bg-coral"></span>
+            <select id="shieldAppSelect" onchange="changeShieldApp(this.value)" class="bg-transparent text-white text-xs sm:text-sm font-semibold focus:outline-none cursor-pointer pr-1"></select>
+          </div>
+          <button onclick="switchTab('limits')" aria-label="Close Shield" class="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/80 transition">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
+
+        <div class="text-center flex flex-col items-center my-auto py-8">
+          <svg width="48" height="56" viewBox="0 0 26 30" fill="none" class="mb-7 opacity-95">
+            <rect x="6" y="3" width="14" height="22" rx="1.5" stroke="#EFECE3" stroke-width="1.6" />
+            <line x1="1" y1="26" x2="25" y2="26" stroke="#EFECE3" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+          <div id="shieldInterceptBadge" class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 border border-white/10 text-xs font-semibold text-sageLight mb-4">
+            TikTok · 30 / 30 min used today
+          </div>
+          <h1 class="font-display font-bold text-3xl sm:text-4xl tracking-[-0.03em] text-[#EFECE3]">
+            You've reached your Threshold.
+          </h1>
+          <p class="text-white/60 text-base sm:text-lg mt-3 max-w-sm">
+            Take a breath. Check in with <span id="shieldGatekeeperName" class="text-white/90 font-medium">Gatekeeper</span> before continuing.
+          </p>
+        </div>
+
+        <div class="w-full max-w-sm space-y-3 pb-4">
+          <button onclick="enterGatekeeperChat()" class="w-full py-4 rounded-full bg-sageLight hover:bg-[#B0C4A4] text-[#0D0F12] font-display font-bold text-base sm:text-lg transition active:scale-[0.98] shadow-lg">
+            Check In with Gatekeeper
+          </button>
+          <button onclick="mindfulResist()" class="w-full py-3.5 rounded-full bg-white/10 hover:bg-white/15 text-white/85 font-semibold text-sm sm:text-base transition active:scale-[0.98]">
+            Not now
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 2: GATEKEEPER CHECK-IN CHAT -->
+      <div id="chatStep" class="hidden flex-1 flex flex-col max-w-2xl w-full mx-auto h-full">
+        <div class="px-5 pb-4 flex items-center justify-between border-b border-white/10 shrink-0 safe-top">
+          <div>
+            <div class="inline-flex items-center gap-2 bg-white/10 px-3 py-1 rounded-full text-xs font-semibold text-sageLight">
+              <span id="chatHeaderGatekeeperName">Gatekeeper</span>
+              <span class="opacity-40">·</span>
+              <span id="chatHeaderModeLabel">AI Check In</span>
+            </div>
+            <div class="text-xs text-white/55 mt-1.5 pl-1" id="chatHeaderSubtitle">TikTok · Daily Limit reached</div>
+          </div>
+          <button onclick="exitGatekeeperChat()" aria-label="Close Check-In" class="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/80 transition">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
+
+        <div id="chatMessages" class="flex-1 overflow-y-auto px-5 py-6 space-y-4"></div>
+
+        <div class="px-4 sm:px-5 pt-2 shrink-0 bg-gradient-to-t from-[#0D0F12] via-[#0D0F12]/95 to-transparent safe-bottom">
+          <div class="flex gap-2 overflow-x-auto pb-3 no-scrollbar">
+            <button onclick="sendQuickPrompt('10 min for a video before dinner?')" class="shrink-0 text-xs bg-white/10 hover:bg-white/15 text-white/80 px-3.5 py-2 rounded-full border border-white/10 transition">
+              "10 min for a video before dinner?"
+            </button>
+            <button onclick="sendQuickPrompt('can\'t sleep. just 20 min?')" class="shrink-0 text-xs bg-white/10 hover:bg-white/15 text-white/80 px-3.5 py-2 rounded-full border border-white/10 transition">
+              "can't sleep. just 20 min?"
+            </button>
+            <button onclick="sendQuickPrompt('need to reply to a friend')" class="shrink-0 text-xs bg-white/10 hover:bg-white/15 text-white/80 px-3.5 py-2 rounded-full border border-white/10 transition">
+              "need to reply to a friend"
+            </button>
+          </div>
+
+          <form id="chatForm" onsubmit="handleChatSubmit(event)" class="flex items-center gap-2.5 bg-white/10 backdrop-blur-md border border-white/15 rounded-full p-1.5 pl-4">
+            <input
+              id="chatInput"
+              type="text"
+              placeholder="Tell your Gatekeeper what you need..."
+              autocomplete="off"
+              class="flex-1 bg-transparent text-white placeholder-white/45 text-sm sm:text-base focus:outline-none py-2"
+            />
+            <button type="submit" class="w-10 h-10 rounded-full bg-sageLight hover:bg-[#B0C4A4] text-[#0D0F12] flex items-center justify-center transition active:scale-90 shrink-0">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+            </button>
+          </form>
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== VIEW 3: FOCUS SESSION SETUP ==================== -->
+    <main id="view-focus" class="view-section hidden flex-1 px-5 sm:px-8 pt-6 sm:pt-8 max-w-3xl w-full mx-auto animate-fade-up">
+      <div class="mb-7">
+        <h1 class="font-display font-extrabold text-3xl sm:text-4xl tracking-[-0.03em] text-[#141413]">
+          Start a Focus Session when you mean it.
+        </h1>
+        <p class="text-neutral-500 text-sm sm:text-base mt-1.5">
+          Select the apps to silence, choose your rhythm, and step into the quiet.
+        </p>
+      </div>
+
+      <div class="bg-[#141715] text-white rounded-[32px] p-6 sm:p-8 shadow-xl border border-white/10 space-y-8">
+        <div>
+          <div class="flex items-center justify-between mb-4">
+            <span class="text-xs font-bold uppercase tracking-wider text-white/50">Apps to Block</span>
+            <span id="focusSelectedCount" class="text-xs font-semibold text-sageLight">4 apps selected</span>
+          </div>
+          <div id="focusAppsGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-3"></div>
+        </div>
+
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wider text-white/50 mb-3.5">Duration</div>
+          <div class="grid grid-cols-3 sm:grid-cols-5 gap-2.5" id="focusDurationPills"></div>
+
+          <div id="pomodoroPreview" class="hidden mt-4 bg-white/5 rounded-2xl p-4 border border-white/10">
+            <div class="flex items-center justify-between text-xs text-white/60 mb-2.5">
+              <span>Pomodoro Rhythm</span>
+              <span>2 cycles · 60 min total</span>
+            </div>
+            <div class="flex items-center gap-1.5 h-10">
+              <div class="flex-[5] h-full bg-sage rounded-xl flex items-center justify-center font-bold text-sm text-white">25</div>
+              <div class="flex-[1.2] h-full bg-white/15 rounded-xl flex items-center justify-center font-semibold text-xs text-white/80">5</div>
+              <div class="flex-[5] h-full bg-sage rounded-xl flex items-center justify-center font-bold text-sm text-white">25</div>
+              <div class="flex-[1.2] h-full bg-white/15 rounded-xl flex items-center justify-center font-semibold text-xs text-white/80">5</div>
+            </div>
+          </div>
+        </div>
+
+        <button onclick="startFocusSession()" class="w-full py-4 rounded-full bg-sageLight hover:bg-[#B2C6A6] text-[#0D0F12] font-display font-bold text-base sm:text-lg transition active:scale-[0.98] shadow-lg">
+          Start Focus Session
+        </button>
+      </div>
+    </main>
+
+    <!-- ==================== VIEW 4: GATEKEEPER & IPAD SHORTCUTS SETTINGS ==================== -->
+    <main id="view-gatekeeper" class="view-section hidden flex-1 px-5 sm:px-8 pt-6 sm:pt-8 max-w-4xl w-full mx-auto animate-fade-up space-y-12 pb-12">
+
+      <!-- Section 1: Name It -->
+      <section class="text-center">
+        <div class="text-xs font-bold uppercase tracking-widest text-neutral-400 mb-3">Name it.</div>
+        <div class="relative inline-flex items-center justify-center max-w-md w-full border-b-2 border-[#141413]/20 focus-within:border-sage transition-colors pb-2">
+          <input
+            id="gatekeeperNameInput"
+            type="text"
+            maxlength="24"
+            value="Gatekeeper"
+            oninput="updateGatekeeperName(this.value)"
+            class="w-full text-center bg-transparent font-display font-extrabold text-3xl sm:text-5xl tracking-[-0.03em] text-[#141413] focus:outline-none"
+          />
+          <span class="sage-caret w-0.5 h-9 sm:h-11 bg-sage rounded-full ml-1 pointer-events-none"></span>
+        </div>
+        <div class="flex flex-wrap justify-center gap-2 mt-4">
+          <button onclick="setGatekeeperNamePreset('Gatekeeper')" class="text-xs font-semibold px-3.5 py-1.5 rounded-full bg-surface hover:bg-neutral-200 text-neutral-700 transition">Gatekeeper</button>
+          <button onclick="setGatekeeperNamePreset('Future Me')" class="text-xs font-semibold px-3.5 py-1.5 rounded-full bg-surface hover:bg-neutral-200 text-neutral-700 transition">Future Me</button>
+          <button onclick="setGatekeeperNamePreset('Coach')" class="text-xs font-semibold px-3.5 py-1.5 rounded-full bg-surface hover:bg-neutral-200 text-neutral-700 transition">Coach</button>
+          <button onclick="setGatekeeperNamePreset('Conscience')" class="text-xs font-semibold px-3.5 py-1.5 rounded-full bg-surface hover:bg-neutral-200 text-neutral-700 transition">Conscience</button>
+        </div>
+      </section>
+
+      <!-- Section 2: Personality -->
+      <section>
+        <div class="text-center mb-5">
+          <h2 class="font-display font-extrabold text-2xl sm:text-3xl tracking-[-0.03em]">Give it a personality.</h2>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <button onclick="selectPersonality('Gentle')" data-personality="Gentle" class="personality-card text-left rounded-3xl p-6 bg-[#C8D6BE] text-[#1F3518] transition-all duration-200 min-h-[152px] flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="font-display font-bold text-lg">Gentle</span>
+              <span class="check-dot w-6 h-6 rounded-full border-2 border-[#1F3518]/30 flex items-center justify-center text-xs"></span>
+            </div>
+            <p class="text-xl sm:text-2xl font-medium leading-snug mt-4">"Let's save it for tomorrow."</p>
+          </button>
+
+          <button onclick="selectPersonality('Blunt')" data-personality="Blunt" class="personality-card text-left rounded-3xl p-6 bg-[#E64528] text-white transition-all duration-200 min-h-[152px] flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="font-display font-bold text-lg">Blunt</span>
+              <span class="check-dot w-6 h-6 rounded-full border-2 border-white/40 flex items-center justify-center text-xs"></span>
+            </div>
+            <p class="font-display font-extrabold text-4xl sm:text-5xl tracking-tight mt-2">"No."</p>
+          </button>
+
+          <button onclick="selectPersonality('Playful')" data-personality="Playful" class="personality-card text-left rounded-3xl p-6 bg-[#F5B9D6] text-[#591538] transition-all duration-200 min-h-[152px] flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="font-display font-bold text-lg">Playful</span>
+              <span class="check-dot w-6 h-6 rounded-full border-2 border-[#591538]/30 flex items-center justify-center text-xs"></span>
+            </div>
+            <p class="font-display font-extrabold text-2xl sm:text-3xl tracking-tight mt-4">"Nice try, champ."</p>
+          </button>
+
+          <button onclick="selectPersonality('Witty')" data-personality="Witty" class="personality-card text-left rounded-3xl p-6 bg-[#1D2059] text-white transition-all duration-200 min-h-[152px] flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="font-display font-bold text-lg">Witty</span>
+              <span class="check-dot w-6 h-6 rounded-full border-2 border-white/30 flex items-center justify-center text-xs"></span>
+            </div>
+            <p class="font-serif italic text-2xl sm:text-3xl leading-snug mt-4">"TikTok will survive without you."</p>
+          </button>
+        </div>
+      </section>
+
+      <!-- Section 3: Strictness Staircase -->
+      <section>
+        <div class="text-center mb-6">
+          <h2 class="font-display font-extrabold text-2xl sm:text-3xl tracking-[-0.03em]">Set how strict.</h2>
+          <p id="strictnessExampleText" class="text-neutral-500 text-sm sm:text-base mt-1.5 font-medium">
+            Level 3 · Balanced — "What for?"
+          </p>
+        </div>
+        <div class="bg-surface rounded-[32px] p-5 sm:p-8 border border-black/5">
+          <div class="grid grid-cols-5 gap-2 sm:gap-4 items-end h-56 sm:h-64 pt-8" id="strictnessStairs"></div>
+        </div>
+      </section>
+
+      <!-- Section 4: iPad Standalone & Shortcuts Setup -->
+      <section class="bg-white/90 rounded-[32px] p-6 sm:p-8 border border-black/5 shadow-sm space-y-7">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div class="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-sage bg-sagePale/35 px-3 py-1 rounded-full mb-2">
+              Path 1 · Standalone PWA
+            </div>
+            <h2 class="font-display font-extrabold text-2xl sm:text-3xl tracking-[-0.03em] text-[#141413]">
+              iPad Standalone & Shortcuts Setup
+            </h2>
+            <p class="text-xs sm:text-sm text-neutral-500 mt-1">
+              Connect this hosted web app to Apple Shortcuts on your iPad 9th Gen.
+            </p>
+          </div>
+        </div>
+
+        <!-- (a) Optional Gemini API Key -->
+        <div class="bg-paper rounded-2xl p-5 border border-black/5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <label for="apiKeyInput" class="font-display font-bold text-sm text-[#141413]">
+              Gemini API Key (Optional for Hosted Use)
+            </label>
+            <span id="apiKeyStatusBadge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-surface text-neutral-500">
+              Using Built-in / Fallback
+            </span>
+          </div>
+          <p class="text-xs text-neutral-500 leading-relaxed">
+            When hosted on Netlify, GitHub Pages, or Cloudflare Pages, paste a free Gemini API key here to power live AI negotiations. Stored only in your iPad's localStorage.
+          </p>
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <input
+              id="apiKeyInput"
+              type="password"
+              placeholder="AIzaSy..."
+              autocomplete="off"
+              class="flex-1 px-4 py-2.5 rounded-xl bg-white border border-black/10 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-sage"
+            />
+            <div class="flex gap-2">
+              <button onclick="saveApiKey()" class="px-5 py-2.5 rounded-xl bg-[#141413] hover:bg-neutral-800 text-white text-xs font-semibold transition active:scale-95">
+                Save Key
+              </button>
+              <button onclick="clearApiKey()" class="px-4 py-2.5 rounded-xl bg-surface hover:bg-neutral-200 text-neutral-700 text-xs font-semibold transition active:scale-95">
+                Clear
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- (c) Customize Apple Shortcut Unlock Name -->
+        <div class="bg-paper rounded-2xl p-5 border border-black/5 space-y-3">
+          <label for="shortcutNameInput" class="block font-display font-bold text-sm text-[#141413]">
+            Apple Shortcut Unlock Name
+          </label>
+          <p class="text-xs text-neutral-500">
+            When you tear off a granted PASS ticket, Threshold calls <code class="bg-surface px-1.5 py-0.5 rounded text-[11px]">shortcuts://run-shortcut?name=...&input=text&text=App:Mins</code> so your Shortcut can log the pass and prevent redirect loops.
+          </p>
+          <input
+            id="shortcutNameInput"
+            type="text"
+            value="Threshold Unlock"
+            oninput="updateShortcutName(this.value)"
+            class="w-full sm:max-w-sm px-4 py-2.5 rounded-xl bg-white border border-black/10 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-sage"
+          />
+        </div>
+
+        <!-- (b) Per-App Deep-Link URLs -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-display font-bold text-sm text-[#141413]">Per-App Shortcuts Deep-Link URLs</h3>
+            <span class="text-[11px] text-neutral-400">Use with "Open URLs" in Shortcuts</span>
+          </div>
+          <div id="deepLinksList" class="space-y-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </section>
+    </main>
+
+  </div>
+
+  <!-- ==================== FLOATING BOTTOM NAVIGATION BAR ==================== -->
+  <nav id="bottomNav" class="fixed left-1/2 -translate-x-1/2 z-30 bg-[#141413]/95 backdrop-blur-xl text-white px-2 py-2 rounded-full shadow-2xl border border-white/10 flex items-center gap-1" style="bottom: calc(var(--safe-bottom) + 1rem);">
+    <button onclick="switchTab('limits')" data-tab="limits" class="nav-btn flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+      <span>Limits</span>
+    </button>
+    <button onclick="switchTab('checkin')" data-tab="checkin" class="nav-btn flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+      <span>Check In</span>
+    </button>
+    <button onclick="switchTab('focus')" data-tab="focus" class="nav-btn flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+      <span>Focus</span>
+    </button>
+    <button onclick="switchTab('gatekeeper')" data-tab="gatekeeper" class="nav-btn flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+      <span>Settings</span>
+    </button>
+  </nav>
+
+  <!-- ==================== FULL-SCREEN SCENIC FOCUS OVERLAY ==================== -->
+  <div id="scenicFocusOverlay" class="hidden fixed inset-0 z-50 overflow-hidden select-none">
+    <div id="focusTransitionCurtain" class="hidden absolute inset-0 z-30 bg-[#0D0F12] flex items-center justify-center px-6 text-center transition-opacity duration-700">
+      <div class="font-serif italic text-3xl sm:text-5xl text-[#EFECE3] tracking-tight">
+        The apps close. The view opens.
+      </div>
+    </div>
+
+    <svg id="scenicSvg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" class="absolute inset-0 w-full h-full">
+      <defs>
+        <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#2C4257" />
+          <stop offset="42%" stop-color="#6B838E" />
+          <stop offset="76%" stop-color="#D4B59E" />
+          <stop offset="100%" stop-color="#EBD3BA" />
+        </linearGradient>
+        <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#FFF8E7" stop-opacity="1" />
+          <stop offset="30%" stop-color="#FFE6B8" stop-opacity="0.7" />
+          <stop offset="70%" stop-color="#F7C78B" stop-opacity="0.2" />
+          <stop offset="100%" stop-color="#F7C78B" stop-opacity="0" />
+        </radialGradient>
+        <linearGradient id="mistGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#EFECE3" stop-opacity="0.35" />
+          <stop offset="100%" stop-color="#EFECE3" stop-opacity="0" />
+        </linearGradient>
+      </defs>
+
+      <rect width="1440" height="900" fill="url(#skyGrad)" />
+      <g id="scenicSunGroup" transform="translate(720, 560)">
+        <circle r="190" fill="url(#sunGlow)" />
+        <circle r="54" fill="#FFF9EC" opacity="0.95" />
+      </g>
+
+      <g class="bird-1" stroke="#22303C" stroke-width="2" fill="none" opacity="0.7">
+        <path d="M0 240 Q8 232 16 240 Q24 232 32 240" />
+        <path d="M36 254 Q42 248 48 254 Q54 248 60 254" />
+      </g>
+      <g class="bird-2" stroke="#22303C" stroke-width="1.8" fill="none" opacity="0.55">
+        <path d="M0 290 Q7 283 14 290 Q21 283 28 290" />
+      </g>
+
+      <path d="M0 610 L180 480 L360 555 L580 430 L820 530 L1060 420 L1280 510 L1440 460 L1440 900 L0 900 Z" fill="#50666F" opacity="0.72" />
+      <rect x="0" y="510" width="1440" height="140" fill="url(#mistGrad)" />
+      <path d="M0 670 L210 560 L440 635 L690 520 L950 615 L1220 535 L1440 605 L1440 900 L0 900 Z" fill="#324743" opacity="0.88" />
+      <path d="M0 740 Q240 670 500 735 T1020 715 T1440 745 L1440 900 L0 900 Z" fill="#182721" />
+      <path d="M0 900 L0 730 L28 690 L52 735 L80 680 L110 740 L140 705 L170 750 L215 710 L250 760 L1210 755 L1250 695 L1285 745 L1320 685 L1355 740 L1395 690 L1440 735 L1440 900 Z" fill="#111C17" />
+    </svg>
+
+    <div id="focusActiveUI" class="relative z-10 h-full flex flex-col justify-between p-6 sm:p-10 text-white safe-top safe-bottom">
+      <div class="flex items-start justify-between">
+        <div>
+          <div class="font-display font-bold text-lg sm:text-xl tracking-tight">Session</div>
+          <div id="focusSessionSubtitle" class="text-xs sm:text-sm text-white/75 mt-0.5">Regular · 25m</div>
+        </div>
+        <button onclick="toggleAmbientSound()" class="flex items-center gap-2 bg-black/25 hover:bg-black/35 backdrop-blur-md border border-white/15 px-4 py-2 rounded-full text-xs sm:text-sm font-medium transition">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+          <span id="ambientSoundLabel">Rain: Off</span>
+        </button>
+      </div>
+
+      <div class="text-center my-auto">
+        <div id="focusCountdownDisplay" class="font-serif text-8xl sm:text-[132px] leading-none tracking-tight drop-shadow-md">25:00</div>
+        <div id="focusEndsAtText" class="text-sm sm:text-base text-white/85 font-medium mt-3 tracking-wide drop-shadow">left · ends 2:47 AM</div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-2.5 bg-black/30 backdrop-blur-md border border-white/15 px-4 py-2.5 rounded-full">
+          <div id="focusBlockedIcons" class="flex items-center -space-x-1.5"></div>
+          <span id="focusBlockedLabel" class="text-xs sm:text-sm font-medium text-white/90">4 apps selected</span>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <button onclick="toggleFocusPause()" aria-label="Pause or Resume" class="w-12 h-12 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md border border-white/20 flex items-center justify-center transition active:scale-95">
+            <svg id="focusPauseIcon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>
+          </button>
+          <button onclick="endFocusEarly()" class="px-5 py-3 rounded-full bg-black/35 hover:bg-black/50 backdrop-blur-md border border-white/15 text-sm font-semibold transition active:scale-95">
+            End early
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="focusCompleteUI" class="hidden relative z-20 h-full flex flex-col items-center justify-center p-6 text-center text-white bg-black/35 backdrop-blur-sm">
+      <div class="font-serif text-5xl sm:text-7xl tracking-tight mb-4" id="focusCompleteHeadline">25 minutes. All yours.</div>
+      <p class="text-white/80 text-base sm:text-lg mb-8">Your session has been logged on-device.</p>
+      <button onclick="finishFocusAndReturn()" class="px-8 py-4 rounded-full bg-cream text-[#141413] font-display font-bold text-base hover:bg-white transition active:scale-95 shadow-xl">
+        Return to Threshold
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== EMERGENCY PASS OVERLAY ==================== -->
+  <div id="emergencyModal" class="hidden fixed inset-0 z-50 bg-vermilion text-white flex flex-col justify-between p-6 sm:p-10 overflow-y-auto safe-top safe-bottom">
+    <div class="flex items-center justify-end">
+      <button onclick="closeEmergencyModal()" aria-label="Close Emergency Pass" class="w-11 h-11 rounded-full bg-black/15 hover:bg-black/25 flex items-center justify-center text-white transition">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+
+    <div class="max-w-md w-full mx-auto my-auto py-6">
+      <h1 class="font-display font-extrabold text-4xl sm:text-5xl tracking-[-0.03em] leading-tight">Real emergency?</h1>
+      <p class="text-white/85 text-xl sm:text-2xl font-medium mt-1.5 mb-8">No arguing.</p>
+
+      <div class="ticket-card flex items-stretch overflow-hidden">
+        <div class="ticket-notch-left bg-vermilion"></div>
+        <div class="ticket-notch-right bg-vermilion"></div>
+
+        <div class="flex-1 p-6 pr-5">
+          <div class="text-[11px] font-extrabold uppercase tracking-[0.14em] text-vermilion">EMERGENCY PASS</div>
+          <div class="text-xs text-neutral-500 font-medium mt-0.5">Unlocks all apps immediately</div>
+          <button onclick="cycleEmergencyDuration()" class="mt-4 group inline-flex items-baseline gap-2 text-left">
+            <span id="emergencyDurationDisplay" class="font-serif text-5xl sm:text-6xl leading-none text-[#141413]">30 min</span>
+            <span class="text-xs font-semibold text-neutral-400 group-hover:text-neutral-700 underline">tap to change</span>
+          </button>
+        </div>
+
+        <div id="emergencyStub" class="ticket-stub w-28 sm:w-32 border-l-2 border-dashed border-[#141413]/20 bg-[#E6E1D5] flex flex-col items-center justify-center p-3 cursor-grab active:cursor-grabbing text-center">
+          <span class="text-[10px] font-extrabold uppercase tracking-widest text-[#141413]/70 leading-tight">PULL TO<br/>USE →</span>
+        </div>
+      </div>
+      <p class="text-center text-white/70 text-xs mt-4">Drag the stub right or tap it to tear off.</p>
+    </div>
+
+    <div class="h-6"></div>
+  </div>
+
+  <!-- ==================== ADD APP MODAL ==================== -->
+  <div id="addAppModal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-center justify-center p-5">
+    <div class="bg-paper rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-black/10">
+      <h3 class="font-display font-bold text-xl text-[#141413]">Add an App</h3>
+      <p class="text-xs text-neutral-500 mt-1">Set a daily Threshold for any app on your iPad.</p>
+      <form onsubmit="handleAddApp(event)" class="mt-4 space-y-4">
+        <input id="newAppNameInput" type="text" required maxlength="24" placeholder="e.g., Pinterest, Twitch, Safari" class="w-full px-4 py-3 rounded-2xl bg-surface border border-black/10 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sage" />
+        <div class="flex items-center justify-end gap-2">
+          <button type="button" onclick="closeAddAppModal()" class="px-4 py-2.5 rounded-full text-xs font-semibold text-neutral-600 hover:bg-surface">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-full bg-[#141413] text-white text-xs font-semibold hover:bg-neutral-800">Add App</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="hidden fixed left-1/2 -translate-x-1/2 z-[60] bg-[#141413] text-white px-5 py-3 rounded-full text-xs sm:text-sm font-semibold shadow-xl border border-white/10" style="top: calc(var(--safe-top) + 1rem);"></div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    // =========================================================================
+    // 0. DYNAMIC NATIVE APPLE TOUCH ICON (DOORWAY EMBLEM)
+    // =========================================================================
+    function generateAppleTouchIcon() {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 180;
+        canvas.height = 180;
+        const ctx = canvas.getContext('2d');
+
+        // Deep Obsidian Rounded Background
+        ctx.fillStyle = '#0D0F12';
+        ctx.fillRect(0, 0, 180, 180);
+
+        // Subtle Sage Radial Glow
+        const grad = ctx.createRadialGradient(90, 68, 8, 90, 90, 95);
+        grad.addColorStop(0, 'rgba(158, 179, 145, 0.28)');
+        grad.addColorStop(1, 'rgba(13, 15, 18, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 180, 180);
+
+        // Minimalist Cream Doorway Emblem
+        ctx.strokeStyle = '#EFECE3';
+        ctx.lineWidth = 8;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeRect(58, 36, 64, 98);
+        ctx.beginPath();
+        ctx.moveTo(36, 140);
+        ctx.lineTo(144, 140);
+        ctx.stroke();
+
+        const link = document.createElement('link');
+        link.rel = 'apple-touch-icon';
+        link.sizes = '180x180';
+        link.href = canvas.toDataURL('image/png');
+        document.head.appendChild(link);
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 1. STATE & PERSISTENCE
+    // =========================================================================
+    const LIMIT_STEPS = [15, 30, 45, 60, 120, 180];
+    const EMERGENCY_DURATIONS = [
+      { label: '30 min', mins: 30 },
+      { label: '1 hr', mins: 60 },
+      { label: '24 hr', mins: 1440 }
+    ];
+
+    const STRICTNESS_LEVELS = [
+      { level: 1, label: 'Lenient', color: '#C8D6BE', textColor: '#1F3518', quote: 'Alright.', height: '36%' },
+      { level: 2, label: 'Open to reason', color: '#8FB37D', textColor: '#14260F', quote: 'If it helps.', height: '52%' },
+      { level: 3, label: 'Balanced', color: '#E8C55A', textColor: '#3B2D05', quote: 'What for?', height: '68%' },
+      { level: 4, label: 'Firm', color: '#E68A45', textColor: '#3B1B04', quote: 'Convince me.', height: '84%' },
+      { level: 5, label: 'Very firm', color: '#DF4326', textColor: '#FFFFFF', quote: 'No.', height: '100%' }
+    ];
+
+    const DEFAULT_APPS = [
+      { id: 'tiktok', name: 'TikTok', enabled: true, limitMins: 30, usedMins: 30, color: '#111111' },
+      { id: 'instagram', name: 'Instagram', enabled: true, limitMins: 45, usedMins: 42, color: '#D62976' },
+      { id: 'messages', name: 'Messages', enabled: true, limitMins: 60, usedMins: 28, color: '#34C759' },
+      { id: 'youtube', name: 'YouTube', enabled: true, limitMins: 60, usedMins: 60, color: '#FF0000' },
+      { id: 'x', name: 'X', enabled: true, limitMins: 15, usedMins: 15, color: '#141413' },
+      { id: 'reddit', name: 'Reddit', enabled: false, limitMins: 30, usedMins: 12, color: '#FF4500' }
+    ];
+
+    const FOCUS_APPS_CATALOG = [
+      { id: 'tiktok', name: 'TikTok', color: '#111111' },
+      { id: 'music', name: 'Music', color: '#FA243C' },
+      { id: 'instagram', name: 'Instagram', color: '#D62976' },
+      { id: 'messages', name: 'Messages', color: '#34C759' },
+      { id: 'youtube', name: 'YouTube', color: '#FF0000' },
+      { id: 'x', name: 'X', color: '#141413' }
+    ];
+
+    const STORAGE_KEY = 'threshold_ipad_pwa_v2';
+
+    let state = {
+      apps: JSON.parse(JSON.stringify(DEFAULT_APPS)),
+      selectedAppId: 'tiktok',
+      shieldAppId: 'tiktok',
+      gatekeeper: {
+        name: 'Gatekeeper',
+        personality: 'Witty',
+        strictness: 3
+      },
+      settings: {
+        geminiApiKey: '',
+        shortcutUnlockName: 'Threshold Unlock'
+      },
+      focus: {
+        selectedApps: ['tiktok', 'instagram', 'youtube', 'x'],
+        duration: 25
+      },
+      activePasses: {},
+      emergencyPassUntil: null,
+      resists: 4,
+      activityLog: [
+        { type: 'resist', title: 'Resisted TikTok', time: 'Today, 1:15 AM' },
+        { type: 'focus', title: '25m Focus Session', time: 'Yesterday, 9:40 PM' },
+        { type: 'pass', title: '10m Pass · YouTube', time: 'Yesterday, 7:10 PM' }
+      ]
+    };
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          state = {
+            ...state,
+            ...parsed,
+            gatekeeper: { ...state.gatekeeper, ...(parsed.gatekeeper || {}) },
+            settings: { ...state.settings, ...(parsed.settings || {}) },
+            focus: { ...state.focus, ...(parsed.focus || {}) }
+          };
+        }
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 2. HELPERS & SVG ICONS
+    // =========================================================================
+    function getAppSvg(id, size = 22) {
+      switch (id) {
+        case 'tiktok':
+          return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>`;
+        case 'instagram':
+          return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>`;
+        case 'messages':
+          return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.48 3 2 6.82 2 11.5c0 2.55 1.32 4.84 3.42 6.38-.15 1.15-.64 2.26-1.36 3.12 1.46-.14 2.92-.68 4.02-1.45 1.22.3 2.53.45 3.92.45 5.52 0 10-3.82 10-8.5S17.52 3 12 3z"/></svg>`;
+        case 'youtube':
+          return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>`;
+        case 'x':
+          return `<svg width="${size - 2}" height="${size - 2}" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>`;
+        case 'reddit':
+          return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="13" r="7.5"/><circle cx="9.5" cy="12.5" r="1.2" fill="#fff"/><circle cx="14.5" cy="12.5" r="1.2" fill="#fff"/><path d="M9.5 15.8c.8.6 1.6.9 2.5.9s1.7-.3 2.5-.9" stroke="#fff" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg>`;
+        case 'music':
+          return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`;
+        default:
+          return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="4" width="16" height="16" rx="4"/></svg>`;
+      }
+    }
+
+    function formatMins(mins) {
+      if (mins < 60) return `${mins} min`;
+      return `${mins / 60} hr`;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimeout);
+      window._toastTimeout = setTimeout(() => toast.classList.add('hidden'), 2600);
+    }
+
+    function copyTextToClipboard(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Copied to clipboard');
+      } catch (e) {
+        showToast('Could not copy automatically');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function getBaseUrl() {
+      return window.location.origin + window.location.pathname;
+    }
+
+    // =========================================================================
+    // 3. NAVIGATION
+    // =========================================================================
+    function switchTab(tab) {
+      document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`view-${tab}`).classList.remove('hidden');
+
+      const header = document.getElementById('mainHeader');
+      const nav = document.getElementById('bottomNav');
+      if (tab === 'checkin') {
+        header.classList.add('hidden');
+        nav.classList.add('hidden');
+        renderShieldView();
+      } else {
+        header.classList.remove('hidden');
+        nav.classList.remove('hidden');
+      }
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.tab === tab) {
+          btn.classList.add('bg-white', 'text-[#141413]');
+          btn.classList.remove('text-white/70', 'hover:text-white');
+        } else {
+          btn.classList.remove('bg-white', 'text-[#141413]');
+          btn.classList.add('text-white/70', 'hover:text-white');
+        }
+      });
+
+      if (tab === 'limits') renderLimitsView();
+      if (tab === 'focus') renderFocusSetup();
+      if (tab === 'gatekeeper') renderGatekeeperView();
+    }
+
+    // =========================================================================
+    // 4. VIEW 1: LIMITS & DASHBOARD
+    // =========================================================================
+    function renderLimitsView() {
+      const selectedApp = state.apps.find(a => a.id === state.selectedAppId) || state.apps[0];
+      state.selectedAppId = selectedApp.id;
+
+      const iconEl = document.getElementById('stepperAppIcon');
+      iconEl.style.color = selectedApp.color;
+      iconEl.innerHTML = getAppSvg(selectedApp.id, 22);
+      document.getElementById('stepperAppName').textContent = selectedApp.name;
+      document.getElementById('stepperLimitValue').textContent = formatMins(selectedApp.limitMins);
+
+      const listEl = document.getElementById('appsListContainer');
+      listEl.innerHTML = state.apps.map(app => {
+        const isSelected = app.id === state.selectedAppId;
+        const passExpires = state.activePasses[app.id];
+        const hasActivePass = passExpires && passExpires > Date.now();
+        const remaining = Math.max(0, app.limitMins - app.usedMins);
+
+        const statusText = !app.enabled
+          ? 'Not limited'
+          : hasActivePass
+            ? `Pass active · ${Math.ceil((passExpires - Date.now()) / 60000)}m left`
+            : remaining === 0
+              ? 'Limit Reached'
+              : `${remaining}m left today`;
+
+        const statusColor = !app.enabled
+          ? 'text-neutral-400'
+          : hasActivePass
+            ? 'text-sage font-semibold'
+            : remaining === 0
+              ? 'text-coral font-semibold'
+              : 'text-neutral-500';
+
+        return `
+          <div onclick="selectApp('${app.id}')" class="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-2.5 cursor-pointer transition ${isSelected ? 'bg-surface/70' : 'hover:bg-surface/40'}">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${app.enabled ? 'bg-paper shadow-sm' : 'bg-surface opacity-50'}" style="color: ${app.color}">
+                ${getAppSvg(app.id, 20)}
+              </div>
+              <div class="truncate">
+                <div class="font-semibold text-sm sm:text-base text-[#141413] flex items-center gap-1.5">
+                  <span class="truncate">${escapeHtml(app.name)}</span>
+                  ${isSelected ? '<span class="w-1.5 h-1.5 rounded-full bg-sage shrink-0"></span>' : ''}
+                </div>
+                <div class="text-xs ${statusColor}">${statusText}</div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onclick="event.stopPropagation(); launchShieldForApp('${app.id}')"
+                class="text-[11px] font-semibold px-3 py-1.5 rounded-full bg-paper hover:bg-neutral-200 border border-black/10 text-[#141413] transition active:scale-95"
+              >
+                Open / Test
+              </button>
+              <button
+                type="button"
+                onclick="event.stopPropagation(); toggleAppEnabled('${app.id}')"
+                aria-label="Toggle ${escapeHtml(app.name)}"
+                class="toggle-track w-12 h-7 rounded-full p-1 flex items-center ${app.enabled ? 'bg-sage' : 'bg-neutral-300'}"
+              >
+                <span class="toggle-thumb w-5 h-5 rounded-full bg-white shadow-sm ${app.enabled ? 'translate-x-5' : 'translate-x-0'}"></span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const days = [
+        { d: 'S', h: 72, over: true },
+        { d: 'M', h: 48, over: false },
+        { d: 'T', h: 55, over: false },
+        { d: 'W', h: 86, over: true },
+        { d: 'T', h: 42, over: false },
+        { d: 'F', h: 64, over: false },
+        { d: 'S', h: 38, over: false }
+      ];
+      document.getElementById('screenTimeChart').innerHTML = days.map(item => `
+        <div class="flex flex-col items-center justify-end h-full gap-2">
+          <div class="w-full max-w-[28px] rounded-t-xl rounded-b-md transition-all duration-500 ${item.over ? 'bg-coral' : 'bg-sage'}" style="height: ${item.h}%"></div>
+          <span class="text-[11px] font-bold text-neutral-400">${item.d}</span>
+        </div>
+      `).join('');
+
+      document.getElementById('resistStreakBadge').textContent = `${state.resists} Mindful Resists`;
+      document.getElementById('activityLogList').innerHTML = state.activityLog.slice(0, 8).map(item => {
+        const dotColor = item.type === 'resist' ? 'bg-sage' : item.type === 'focus' ? 'bg-[#1D2059]' : 'bg-coral';
+        return `
+          <div class="flex items-center justify-between bg-paper px-3.5 py-2.5 rounded-2xl text-xs">
+            <div class="flex items-center gap-2.5">
+              <span class="w-2 h-2 rounded-full ${dotColor}"></span>
+              <span class="font-semibold text-[#141413]">${escapeHtml(item.title)}</span>
+            </div>
+            <span class="text-neutral-400">${escapeHtml(item.time)}</span>
+          </div>
+        `;
+      }).join('');
+
+      updateActivePassesPill();
+    }
+
+    function selectApp(id) {
+      state.selectedAppId = id;
+      saveState();
+      renderLimitsView();
+    }
+
+    function toggleAppEnabled(id) {
+      const app = state.apps.find(a => a.id === id);
+      if (app) {
+        app.enabled = !app.enabled;
+        saveState();
+        renderLimitsView();
+      }
+    }
+
+    function stepLimit(dir) {
+      const app = state.apps.find(a => a.id === state.selectedAppId);
+      if (!app) return;
+      let idx = LIMIT_STEPS.indexOf(app.limitMins);
+      if (idx === -1) idx = 1;
+      idx = Math.max(0, Math.min(LIMIT_STEPS.length - 1, idx + dir));
+      app.limitMins = LIMIT_STEPS[idx];
+      saveState();
+      renderLimitsView();
+    }
+
+    function launchShieldForApp(appId) {
+      state.shieldAppId = appId;
+      saveState();
+      switchTab('checkin');
+    }
+
+    function openAddAppModal() {
+      document.getElementById('newAppNameInput').value = '';
+      document.getElementById('addAppModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('newAppNameInput').focus(), 60);
+    }
+    function closeAddAppModal() {
+      document.getElementById('addAppModal').classList.add('hidden');
+    }
+    function handleAddApp(e) {
+      e.preventDefault();
+      const name = document.getElementById('newAppNameInput').value.trim();
+      if (!name) return;
+      const app = ensureAppTracked(name);
+      state.selectedAppId = app.id;
+      saveState();
+      closeAddAppModal();
+      renderLimitsView();
+      showToast(`${app.name} added to Threshold`);
+    }
+
+    function ensureAppTracked(appName) {
+      const clean = appName.trim();
+      const existing = state.apps.find(a => a.name.toLowerCase() === clean.toLowerCase() || a.id.toLowerCase() === clean.toLowerCase());
+      if (existing) return existing;
+      const id = clean.toLowerCase().replace(/[^a-z0-9]/g, '') + '_' + Date.now().toString().slice(-3);
+      const newApp = { id, name: clean, enabled: true, limitMins: 30, usedMins: 30, color: '#6F8A61' };
+      state.apps.push(newApp);
+      saveState();
+      return newApp;
+    }
+
+    function logActivity(type, title) {
+      const now = new Date();
+      const timeStr = 'Today, ' + now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      state.activityLog.unshift({ type, title, time: timeStr });
+      if (state.activityLog.length > 20) state.activityLog.pop();
+      saveState();
+    }
+
+    // =========================================================================
+    // 5. VIEW 2: THRESHOLD SHIELD & AI GATEKEEPER CHAT
+    // =========================================================================
+    let chatHistory = [];
+    let activeCardIntervals = [];
+
+    function renderShieldView() {
+      document.getElementById('shieldStep').classList.remove('hidden');
+      document.getElementById('chatStep').classList.add('hidden');
+
+      const app = state.apps.find(a => a.id === state.shieldAppId) || state.apps[0];
+      state.shieldAppId = app.id;
+
+      const select = document.getElementById('shieldAppSelect');
+      select.innerHTML = state.apps.map(a => `<option value="${a.id}" class="text-black" ${a.id === state.shieldAppId ? 'selected' : ''}>${escapeHtml(a.name)}</option>`).join('');
+
+      document.getElementById('shieldInterceptBadge').textContent = `${app.name} · ${app.usedMins} / ${app.limitMins} min used today`;
+      document.getElementById('shieldGatekeeperName').textContent = state.gatekeeper.name || 'Gatekeeper';
+    }
+
+    function changeShieldApp(id) {
+      state.shieldAppId = id;
+      saveState();
+      renderShieldView();
+    }
+
+    function mindfulResist() {
+      const app = state.apps.find(a => a.id === state.shieldAppId) || state.apps[0];
+      state.resists += 1;
+      logActivity('resist', `Resisted ${app.name}`);
+      saveState();
+      switchTab('limits');
+      showToast(`Mindful resist logged for ${app.name}`);
+    }
+
+    function enterGatekeeperChat() {
+      const app = state.apps.find(a => a.id === state.shieldAppId) || state.apps[0];
+      document.getElementById('shieldStep').classList.add('hidden');
+      document.getElementById('chatStep').classList.remove('hidden');
+
+      document.getElementById('chatHeaderGatekeeperName').textContent = state.gatekeeper.name || 'Gatekeeper';
+      document.getElementById('chatHeaderSubtitle').textContent = `${app.name} · ${app.usedMins} / ${app.limitMins} min used today`;
+
+      clearCardIntervals();
+      chatHistory = [{ role: 'model', text: 'What do you need?' }];
+      document.getElementById('chatMessages').innerHTML = '';
+      appendAiBubble('What do you need?');
+      setTimeout(() => document.getElementById('chatInput').focus(), 120);
+    }
+
+    function exitGatekeeperChat() {
+      clearCardIntervals();
+      switchTab('limits');
+    }
+
+    function clearCardIntervals() {
+      activeCardIntervals.forEach(id => clearInterval(id));
+      activeCardIntervals = [];
+    }
+
+    function appendUserBubble(text) {
+      const container = document.getElementById('chatMessages');
+      const div = document.createElement('div');
+      div.className = 'flex justify-end animate-fade-up';
+      div.innerHTML = `
+        <div class="max-w-[82%] bg-sageLight text-[#0D0F12] font-medium text-sm sm:text-base px-4 py-3 rounded-3xl rounded-br-md shadow-sm">
+          ${escapeHtml(text)}
+        </div>
+      `;
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function appendAiBubble(text) {
+      const container = document.getElementById('chatMessages');
+      const div = document.createElement('div');
+      div.className = 'flex justify-start animate-fade-up';
+      div.innerHTML = `
+        <div class="max-w-[85%] bg-white/10 backdrop-blur-md border border-white/10 text-[#EFECE3] text-sm sm:text-base px-4 py-3 rounded-3xl rounded-bl-md">
+          ${escapeHtml(text)}
+        </div>
+      `;
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function appendTypingIndicator() {
+      const container = document.getElementById('chatMessages');
+      const div = document.createElement('div');
+      div.id = 'typingIndicator';
+      div.className = 'flex justify-start';
+      div.innerHTML = `
+        <div class="bg-white/10 border border-white/10 px-4 py-3 rounded-3xl rounded-bl-md flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-sageLight animate-bounce"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-sageLight animate-bounce" style="animation-delay:0.15s"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-sageLight animate-bounce" style="animation-delay:0.3s"></span>
+        </div>
+      `;
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function removeTypingIndicator() {
+      const el = document.getElementById('typingIndicator');
+      if (el) el.remove();
+    }
+
+    function sendQuickPrompt(text) {
+      document.getElementById('chatInput').value = text;
+      handleChatSubmit(new Event('submit'));
+    }
+
+    async function handleChatSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+
+      appendUserBubble(text);
+      chatHistory.push({ role: 'user', text });
+      appendTypingIndicator();
+
+      const decision = await askGatekeeperAI(text);
+      removeTypingIndicator();
+
+      appendAiBubble(decision.reply);
+      chatHistory.push({ role: 'model', text: decision.reply });
+
+      const app = state.apps.find(a => a.id === state.shieldAppId) || state.apps[0];
+      if (decision.action === 'pass') {
+        const mins = Math.max(1, Math.min(60, decision.minutes || 10));
+        appendPassTicketCard(app, mins);
+      } else if (decision.action === 'hold') {
+        const mins = Math.max(1, Math.min(15, decision.minutes || 5));
+        appendHoldCard(app, mins);
+      }
+    }
+
+    // Gemini API Call with Saved User Key Support + Exponential Backoff + Local Engine Fallback
+    async function askGatekeeperAI(userMessage) {
+      const app = state.apps.find(a => a.id === state.shieldAppId) || state.apps[0];
+      const now = new Date();
+      const localTime = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      const strictObj = STRICTNESS_LEVELS.find(s => s.level === state.gatekeeper.strictness) || STRICTNESS_LEVELS[2];
+
+      const systemPrompt = `You are "${state.gatekeeper.name}", an AI Screen Time Gatekeeper inside the app "Threshold".
+The user has reached their daily limit on "${app.name}" (${app.usedMins}/${app.limitMins} min used).
+Current local time: ${localTime}.
+Personality: ${state.gatekeeper.personality}.
+Strictness: ${strictObj.level}/5 (${strictObj.label}).
+
+Rules:
+- Keep your reply super short, punchy, and human (1-2 brief sentences max, like a text message).
+- Stay strictly in character for "${state.gatekeeper.personality}" and strictness ${strictObj.level}/5.
+- If it is late at night (11 PM - 5 AM) and they say they can't sleep or want to scroll, be stricter (issue a "hold" or negotiate down).
+- Return JSON with:
+  - "reply": your short response
+  - "action": "pass" (grant temporary access), "hold" (deny with a 5-min cooldown), or "question" (ask a brief clarifying question)
+  - "minutes": integer (granted minutes if "pass", usually 5-20; or cooldown minutes if "hold", usually 5; or 0 if "question").`;
+
+      const conversationText = chatHistory.map(m => `${m.role === 'user' ? 'User' : state.gatekeeper.name}: ${m.text}`).join('\n');
+
+      const payload = {
+        contents: [{ parts: [{ text: conversationText }] }],
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              reply: { type: 'STRING' },
+              action: { type: 'STRING', enum: ['pass', 'hold', 'question'] },
+              minutes: { type: 'INTEGER' }
+            },
+            required: ['reply', 'action', 'minutes']
+          }
+        }
+      };
+
+      const apiKey = (state.settings.geminiApiKey || '').trim();
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      const delays = [1000, 2000];
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const res = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error('API status ' + res.status);
+          const data = await res.json();
+          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (rawText) {
+            const parsed = JSON.parse(rawText);
+            if (parsed.reply && parsed.action) return parsed;
+          }
+        } catch (err) {
+          if (attempt < delays.length) {
+            await new Promise(r => setTimeout(r, delays[attempt]));
+          }
+        }
+      }
+
+      return localGatekeeperFallback(userMessage, app.name, now.getHours());
+    }
+
+    function localGatekeeperFallback(msg, appName, hour) {
+      const lower = msg.toLowerCase();
+      const strict = state.gatekeeper.strictness;
+      const pers = state.gatekeeper.personality;
+      const numMatch = lower.match(/\d+/);
+      const requestedNum = numMatch ? parseInt(numMatch[0], 10) : 10;
+
+      const isLate = hour >= 23 || hour < 5;
+      const isSleepOrBored = /sleep|bored|scroll|nothing|tired/.test(lower);
+      const isPractical = /reply|friend|message|work|study|recipe|tutorial|quick|check/.test(lower);
+
+      if (strict === 5 && !isPractical) {
+        const replies = {
+          Gentle: `I know it's tempting, but let's keep ${appName} closed for now.`,
+          Blunt: `No.`,
+          Playful: `Nice try, champ. Not happening.`,
+          Witty: `${appName} will survive without you.`
+        };
+        return { reply: replies[pers] || replies.Witty, action: 'hold', minutes: 5 };
+      }
+
+      if (isLate && isSleepOrBored && strict >= 3) {
+        const replies = {
+          Gentle: `Scrolling won't help you rest. Let's pause for 5 minutes.`,
+          Blunt: `Put the iPad down. Go to sleep.`,
+          Playful: `Nice try, night owl. ${appName} can wait till morning.`,
+          Witty: `The algorithm doesn't tuck you in. Five-minute cooldown.`
+        };
+        return { reply: replies[pers] || replies.Witty, action: 'hold', minutes: 5 };
+      }
+
+      const granted = strict >= 4 ? Math.min(requestedNum, 10) : Math.min(requestedNum, 15);
+      const passReplies = {
+        Gentle: `Alright, take ${granted} minutes. Enjoy it mindfully.`,
+        Blunt: `${granted} minutes. Then you're done.`,
+        Playful: `Deal—${granted} minutes. Don't fall down the rabbit hole!`,
+        Witty: `I'll give you ${granted} minutes. Make them count.`
+      };
+      return { reply: passReplies[pers] || passReplies.Witty, action: 'pass', minutes: granted };
+    }
+
+    // Tear-Off PASS Ticket Card + Shortcuts Pass Handoff
+    function appendPassTicketCard(app, minutes) {
+      const container = document.getElementById('chatMessages');
+      const cardId = 'pass_' + Date.now();
+      const wrapper = document.createElement('div');
+      wrapper.className = 'animate-fade-up py-1';
+      wrapper.innerHTML = `
+        <div id="${cardId}" class="ticket-card flex items-stretch overflow-hidden max-w-md">
+          <div class="ticket-notch-left bg-[#111518]"></div>
+          <div class="ticket-notch-right bg-[#111518]"></div>
+
+          <div class="flex-1 p-5 pr-4">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-extrabold uppercase tracking-[0.14em] text-sage">PASS</span>
+              <span class="text-xs font-semibold text-neutral-500">${escapeHtml(app.name)}</span>
+            </div>
+            <div class="font-serif text-5xl sm:text-6xl leading-none text-[#141413] mt-3">${minutes} min</div>
+            <div class="text-[11px] text-neutral-400 font-medium mt-2">Drag or tap stub to tear off</div>
+          </div>
+
+          <div id="${cardId}_stub" class="ticket-stub w-24 sm:w-28 border-l-2 border-dashed border-[#141413]/20 bg-[#E5E0D3] flex flex-col items-center justify-center p-2 cursor-grab active:cursor-grabbing text-center">
+            <span class="text-[11px] font-extrabold uppercase tracking-widest text-[#141413]/75">PULL →</span>
+          </div>
+        </div>
+      `;
+      container.appendChild(wrapper);
+      container.scrollTop = container.scrollHeight;
+
+      const stub = document.getElementById(`${cardId}_stub`);
+      attachTearInteraction(stub, () => activatePassOnCard(cardId, app, minutes));
+    }
+
+    function activatePassOnCard(cardId, app, minutes) {
+      const card = document.getElementById(cardId);
+      if (!card) return;
+      const totalSecs = minutes * 60;
+      const expiresAt = Date.now() + totalSecs * 1000;
+      state.activePasses[app.id] = expiresAt;
+      logActivity('pass', `${minutes}m Pass · ${app.name}`);
+      saveState();
+      updateActivePassesPill();
+
+      const shortcutName = (state.settings.shortcutUnlockName || 'Threshold Unlock').trim();
+      const shortcutUrl = `shortcuts://run-shortcut?name=${encodeURIComponent(shortcutName)}&input=text&text=${encodeURIComponent(app.name + ':' + minutes)}`;
+
+      setTimeout(() => {
+        card.innerHTML = `
+          <div class="w-full p-5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] font-extrabold uppercase tracking-[0.14em] text-sage flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-sage animate-pulse"></span>
+                ACTIVE PASS
+              </span>
+              <span class="text-xs font-semibold text-neutral-500">${escapeHtml(app.name)}</span>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3 mt-1">
+              <div id="${cardId}_timer" class="font-serif text-5xl text-[#141413]">${minutes}:00</div>
+              <a
+                href="${shortcutUrl}"
+                class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#141413] hover:bg-neutral-800 text-white text-xs font-semibold transition active:scale-95 shadow-sm"
+              >
+                <span>Activate Pass via Shortcuts</span>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+              </a>
+            </div>
+            <div class="w-full h-1.5 bg-black/10 rounded-full overflow-hidden mt-3.5">
+              <div id="${cardId}_bar" class="h-full bg-sage transition-all duration-1000" style="width: 100%"></div>
+            </div>
+          </div>
+        `;
+
+        const iv = setInterval(() => {
+          const leftMs = expiresAt - Date.now();
+          const timerEl = document.getElementById(`${cardId}_timer`);
+          const barEl = document.getElementById(`${cardId}_bar`);
+          if (!timerEl) { clearInterval(iv); return; }
+          if (leftMs <= 0) {
+            timerEl.textContent = '0:00';
+            if (barEl) barEl.style.width = '0%';
+            clearInterval(iv);
+            return;
+          }
+          const secs = Math.ceil(leftMs / 1000);
+          timerEl.textContent = `${Math.floor(secs / 60)}:${(secs % 60).toString().padStart(2, '0')}`;
+          if (barEl) barEl.style.width = `${(secs / totalSecs) * 100}%`;
+        }, 500);
+        activeCardIntervals.push(iv);
+      }, 320);
+    }
+
+    function appendHoldCard(app, minutes) {
+      const container = document.getElementById('chatMessages');
+      const cardId = 'hold_' + Date.now();
+      const expiresAt = Date.now() + minutes * 60 * 1000;
+
+      const wrapper = document.createElement('div');
+      wrapper.className = 'animate-fade-up py-1';
+      wrapper.innerHTML = `
+        <div class="ticket-card max-w-md p-5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-extrabold uppercase tracking-[0.14em] text-coral">HOLD</span>
+            <div class="flex items-center gap-1.5 text-xs font-semibold text-neutral-600">
+              <span>${escapeHtml(app.name)}</span>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#E0644B" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+          </div>
+          <div class="font-serif text-4xl sm:text-5xl text-[#141413] mt-2.5">Not right now</div>
+          <div class="flex items-center justify-between mt-4 pt-3 border-t border-black/10">
+            <div class="text-xs text-neutral-500 font-medium">
+              Cooldown · <span id="${cardId}_timer" class="font-mono font-bold text-[#141413]">${minutes}:00</span>
+            </div>
+            <button onclick="exitGatekeeperChat()" class="px-5 py-2 rounded-full bg-[#141413] hover:bg-neutral-800 text-white text-xs font-semibold transition">
+              Done
+            </button>
+          </div>
+        </div>
+      `;
+      container.appendChild(wrapper);
+      container.scrollTop = container.scrollHeight;
+
+      const iv = setInterval(() => {
+        const leftMs = expiresAt - Date.now();
+        const el = document.getElementById(`${cardId}_timer`);
+        if (!el) { clearInterval(iv); return; }
+        if (leftMs <= 0) {
+          el.textContent = '0:00';
+          clearInterval(iv);
+          return;
+        }
+        const secs = Math.ceil(leftMs / 1000);
+        el.textContent = `${Math.floor(secs / 60)}:${(secs % 60).toString().padStart(2, '0')}`;
+      }, 500);
+      activeCardIntervals.push(iv);
+    }
+
+    // Touch-Reliable Drag-or-Tap Tear Interaction
+    function attachTearInteraction(stubEl, onTear) {
+      let startX = 0;
+      let currentX = 0;
+      let dragging = false;
+      let torn = false;
+
+      const triggerTear = () => {
+        if (torn) return;
+        torn = true;
+        stubEl.classList.remove('dragging');
+        stubEl.classList.add('torn');
+        onTear();
+      };
+
+      stubEl.addEventListener('pointerdown', (e) => {
+        if (torn) return;
+        dragging = true;
+        startX = e.clientX;
+        currentX = 0;
+        stubEl.classList.add('dragging');
+        if (stubEl.setPointerCapture) stubEl.setPointerCapture(e.pointerId);
+      });
+
+      stubEl.addEventListener('pointermove', (e) => {
+        if (!dragging || torn) return;
+        currentX = Math.max(0, e.clientX - startX);
+        const rot = Math.min(12, currentX * 0.08);
+        stubEl.style.transform = `translateX(${currentX}px) rotate(${rot}deg)`;
+        if (currentX > 55) {
+          dragging = false;
+          triggerTear();
+        }
+      });
+
+      stubEl.addEventListener('pointerup', () => {
+        if (!dragging || torn) return;
+        dragging = false;
+        stubEl.classList.remove('dragging');
+        if (currentX < 10 || currentX > 45) {
+          triggerTear();
+        } else {
+          stubEl.style.transform = '';
+        }
+      });
+
+      stubEl.addEventListener('pointercancel', () => {
+        dragging = false;
+        stubEl.classList.remove('dragging');
+        if (!torn) stubEl.style.transform = '';
+      });
+    }
+
+    // =========================================================================
+    // 6. VIEW 3: FOCUS SESSION & SCENIC MODE
+    // =========================================================================
+    let focusTimerInterval = null;
+    let focusTotalSeconds = 25 * 60;
+    let focusRemainingSeconds = 25 * 60;
+    let focusPaused = false;
+    let ambientAudioCtx = null;
+    let ambientNoiseNode = null;
+    let ambientPlaying = false;
+
+    function renderFocusSetup() {
+      document.getElementById('focusAppsGrid').innerHTML = FOCUS_APPS_CATALOG.map(app => {
+        const active = state.focus.selectedApps.includes(app.id);
+        return `
+          <button onclick="toggleFocusApp('${app.id}')" class="flex flex-col items-center gap-2 p-3 rounded-2xl border transition active:scale-95 ${active ? 'bg-white/15 border-white/25' : 'bg-white/5 border-transparent opacity-45 hover:opacity-70'}">
+            <div class="w-11 h-11 rounded-2xl flex items-center justify-center text-white shadow-sm" style="background: ${active ? app.color : '#2A2E2B'}">
+              ${getAppSvg(app.id, 21)}
+            </div>
+            <span class="text-[11px] font-semibold text-white/90">${app.name}</span>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('focusSelectedCount').textContent = `${state.focus.selectedApps.length} apps selected`;
+
+      const durations = [
+        { val: 5, label: '5 min' },
+        { val: 25, label: '25 min' },
+        { val: 45, label: '45 min' },
+        { val: 60, label: '60 min' },
+        { val: 'pomodoro', label: 'Pomodoro' }
+      ];
+      document.getElementById('focusDurationPills').innerHTML = durations.map(d => {
+        const active = state.focus.duration === d.val;
+        return `
+          <button onclick="selectFocusDuration(${typeof d.val === 'string' ? `'${d.val}'` : d.val})" class="py-3 px-2 rounded-2xl text-xs sm:text-sm font-bold transition ${active ? 'bg-sageLight text-[#0D0F12]' : 'bg-white/10 text-white/80 hover:bg-white/15'}">
+            ${d.label}
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('pomodoroPreview').classList.toggle('hidden', state.focus.duration !== 'pomodoro');
+    }
+
+    function toggleFocusApp(id) {
+      const idx = state.focus.selectedApps.indexOf(id);
+      if (idx > -1) state.focus.selectedApps.splice(idx, 1);
+      else state.focus.selectedApps.push(id);
+      saveState();
+      renderFocusSetup();
+    }
+
+    function selectFocusDuration(val) {
+      state.focus.duration = val;
+      saveState();
+      renderFocusSetup();
+    }
+
+    function startFocusSession() {
+      const isPomo = state.focus.duration === 'pomodoro';
+      const mins = isPomo ? 25 : state.focus.duration;
+      focusTotalSeconds = mins * 60;
+      focusRemainingSeconds = focusTotalSeconds;
+      focusPaused = false;
+
+      const overlay = document.getElementById('scenicFocusOverlay');
+      const curtain = document.getElementById('focusTransitionCurtain');
+      document.getElementById('focusActiveUI').classList.remove('hidden');
+      document.getElementById('focusCompleteUI').classList.add('hidden');
+
+      document.getElementById('focusSessionSubtitle').textContent = isPomo ? 'Pomodoro · Focus 1/2' : `Regular · ${mins}m`;
+      document.getElementById('focusBlockedLabel').textContent = `${state.focus.selectedApps.length} apps selected`;
+      document.getElementById('focusBlockedIcons').innerHTML = state.focus.selectedApps.slice(0, 4).map(id => {
+        const app = FOCUS_APPS_CATALOG.find(a => a.id === id) || { color: '#333' };
+        return `<div class="w-6 h-6 rounded-full flex items-center justify-center text-white border border-black/30" style="background:${app.color}">${getAppSvg(id, 12)}</div>`;
+      }).join('');
+
+      overlay.classList.remove('hidden');
+      curtain.classList.remove('hidden');
+      curtain.style.opacity = '1';
+
+      updateFocusDisplay();
+
+      setTimeout(() => {
+        curtain.style.opacity = '0';
+        setTimeout(() => curtain.classList.add('hidden'), 700);
+      }, 1350);
+
+      clearInterval(focusTimerInterval);
+      focusTimerInterval = setInterval(() => {
+        if (focusPaused) return;
+        focusRemainingSeconds -= 1;
+        updateFocusDisplay();
+        if (focusRemainingSeconds <= 0) completeFocusSession(mins);
+      }, 1000);
+    }
+
+    function updateFocusDisplay() {
+      const m = Math.floor(focusRemainingSeconds / 60);
+      const s = focusRemainingSeconds % 60;
+      document.getElementById('focusCountdownDisplay').textContent = `${m}:${s.toString().padStart(2, '0')}`;
+
+      const endDate = new Date(Date.now() + focusRemainingSeconds * 1000);
+      const endStr = endDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      document.getElementById('focusEndsAtText').textContent = focusPaused ? 'paused' : `left · ends ${endStr}`;
+
+      const progress = 1 - (focusRemainingSeconds / focusTotalSeconds);
+      const sunY = 580 - (progress * 320);
+      document.getElementById('scenicSunGroup').setAttribute('transform', `translate(720, ${sunY.toFixed(1)})`);
+    }
+
+    function toggleFocusPause() {
+      focusPaused = !focusPaused;
+      document.getElementById('focusPauseIcon').innerHTML = focusPaused
+        ? '<polygon points="6 4 20 12 6 20 6 4"></polygon>'
+        : '<rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect>';
+      updateFocusDisplay();
+    }
+
+    function endFocusEarly() {
+      clearInterval(focusTimerInterval);
+      stopAmbientSound();
+      document.getElementById('scenicFocusOverlay').classList.add('hidden');
+    }
+
+    function completeFocusSession(mins) {
+      clearInterval(focusTimerInterval);
+      stopAmbientSound();
+      playGentleChime();
+      logActivity('focus', `${mins}m Focus Session`);
+      document.getElementById('focusActiveUI').classList.add('hidden');
+      document.getElementById('focusCompleteHeadline').textContent = `${mins} minutes. All yours.`;
+      document.getElementById('focusCompleteUI').classList.remove('hidden');
+    }
+
+    function finishFocusAndReturn() {
+      document.getElementById('scenicFocusOverlay').classList.add('hidden');
+      switchTab('limits');
+    }
+
+    function toggleAmbientSound() {
+      if (ambientPlaying) {
+        stopAmbientSound();
+      } else {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          ambientAudioCtx = new AudioCtx();
+          const bufferSize = 2 * ambientAudioCtx.sampleRate;
+          const noiseBuffer = ambientAudioCtx.createBuffer(1, bufferSize, ambientAudioCtx.sampleRate);
+          const output = noiseBuffer.getChannelData(0);
+          let lastOut = 0.0;
+          for (let i = 0; i < bufferSize; i++) {
+            const white = Math.random() * 2 - 1;
+            output[i] = (lastOut + (0.02 * white)) / 1.02;
+            lastOut = output[i];
+            output[i] *= 1.8;
+          }
+          const src = ambientAudioCtx.createBufferSource();
+          src.buffer = noiseBuffer;
+          src.loop = true;
+          const gain = ambientAudioCtx.createGain();
+          gain.gain.value = 0.08;
+          src.connect(gain);
+          gain.connect(ambientAudioCtx.destination);
+          src.start(0);
+
+          ambientNoiseNode = src;
+          ambientPlaying = true;
+          document.getElementById('ambientSoundLabel').textContent = 'Rain: On';
+        } catch (e) {
+          showToast('Audio unavailable on this device');
+        }
+      }
+    }
+
+    function stopAmbientSound() {
+      if (ambientNoiseNode) { try { ambientNoiseNode.stop(); } catch (e) {} ambientNoiseNode = null; }
+      if (ambientAudioCtx) { try { ambientAudioCtx.close(); } catch (e) {} ambientAudioCtx = null; }
+      ambientPlaying = false;
+      const lbl = document.getElementById('ambientSoundLabel');
+      if (lbl) lbl.textContent = 'Rain: Off';
+    }
+
+    function playGentleChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(528, ctx.currentTime);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 2.2);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 2.2);
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 7. VIEW 4: GATEKEEPER CUSTOMIZATION & STANDALONE SETTINGS
+    // =========================================================================
+    function renderGatekeeperView() {
+      document.getElementById('gatekeeperNameInput').value = state.gatekeeper.name;
+
+      document.querySelectorAll('.personality-card').forEach(card => {
+        const isSelected = card.dataset.personality === state.gatekeeper.personality;
+        const dot = card.querySelector('.check-dot');
+        if (isSelected) {
+          card.classList.add('ring-4', 'ring-[#141413]', 'ring-offset-2', 'ring-offset-paper', 'scale-[1.01]');
+          dot.innerHTML = '✓';
+        } else {
+          card.classList.remove('ring-4', 'ring-[#141413]', 'ring-offset-2', 'ring-offset-paper', 'scale-[1.01]');
+          dot.innerHTML = '';
+        }
+      });
+
+      const activeStrict = STRICTNESS_LEVELS.find(s => s.level === state.gatekeeper.strictness) || STRICTNESS_LEVELS[2];
+      document.getElementById('strictnessExampleText').textContent = `Level ${activeStrict.level} · ${activeStrict.label} — "${activeStrict.quote}"`;
+
+      document.getElementById('strictnessStairs').innerHTML = STRICTNESS_LEVELS.map(step => {
+        const isSelected = step.level === state.gatekeeper.strictness;
+        return `
+          <button onclick="selectStrictness(${step.level})" class="relative flex flex-col items-center justify-end h-full focus:outline-none">
+            <div class="w-full rounded-2xl transition-all duration-300 flex flex-col justify-between p-2.5 sm:p-3.5 text-left relative ${isSelected ? 'opacity-100 scale-[1.03] shadow-lg' : 'opacity-55 hover:opacity-85'}" style="height: ${step.height}; background-color: ${step.color}; color: ${step.textColor};">
+              ${isSelected ? '<div class="strict-orb w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-white absolute -top-3.5 left-1/2 -translate-x-1/2"></div>' : ''}
+              <span class="font-display font-extrabold text-sm sm:text-base">${step.level}</span>
+              <span class="text-[10px] sm:text-xs font-bold leading-tight">${step.label}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      // Standalone Settings fields
+      document.getElementById('apiKeyInput').value = state.settings.geminiApiKey || '';
+      const badge = document.getElementById('apiKeyStatusBadge');
+      if (state.settings.geminiApiKey) {
+        badge.textContent = 'Custom Key Saved';
+        badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-sagePale/50 text-[#2B3D24]';
+      } else {
+        badge.textContent = 'Using Built-in / Fallback';
+        badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-surface text-neutral-500';
+      }
+
+      document.getElementById('shortcutNameInput').value = state.settings.shortcutUnlockName || 'Threshold Unlock';
+
+      // Per-app Deep-Link URLs
+      const baseUrl = getBaseUrl();
+      document.getElementById('deepLinksList').innerHTML = state.apps.map(app => {
+        const url = `${baseUrl}?app=${encodeURIComponent(app.name)}`;
+        return `
+          <div class="flex items-center justify-between gap-3 bg-paper px-4 py-3 rounded-2xl border border-black/5">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-[#141413]">${escapeHtml(app.name)}</div>
+              <div class="text-[11px] font-mono text-neutral-500 truncate">${escapeHtml(url)}</div>
+            </div>
+            <button onclick="copyTextToClipboard('${url.replace(/'/g, "\\'")}')" class="shrink-0 px-3.5 py-1.5 rounded-full bg-surface hover:bg-neutral-200 text-[#141413] text-xs font-semibold transition active:scale-95">
+              Copy URL
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateGatekeeperName(val) {
+      state.gatekeeper.name = val || 'Gatekeeper';
+      saveState();
+    }
+    function setGatekeeperNamePreset(name) {
+      state.gatekeeper.name = name;
+      document.getElementById('gatekeeperNameInput').value = name;
+      saveState();
+    }
+    function selectPersonality(p) {
+      state.gatekeeper.personality = p;
+      saveState();
+      renderGatekeeperView();
+    }
+    function selectStrictness(level) {
+      state.gatekeeper.strictness = level;
+      saveState();
+      renderGatekeeperView();
+    }
+    function saveApiKey() {
+      state.settings.geminiApiKey = document.getElementById('apiKeyInput').value.trim();
+      saveState();
+      renderGatekeeperView();
+      showToast(state.settings.geminiApiKey ? 'Gemini API key saved on device' : 'Cleared API key');
+    }
+    function clearApiKey() {
+      state.settings.geminiApiKey = '';
+      saveState();
+      renderGatekeeperView();
+      showToast('Gemini API key cleared');
+    }
+    function updateShortcutName(val) {
+      state.settings.shortcutUnlockName = val.trim() || 'Threshold Unlock';
+      saveState();
+    }
+
+    // =========================================================================
+    // 8. EMERGENCY PASS OVERLAY
+    // =========================================================================
+    let emergencyDurationIdx = 0;
+
+    function openEmergencyModal() {
+      const stub = document.getElementById('emergencyStub');
+      stub.classList.remove('torn', 'dragging');
+      stub.style.transform = '';
+      document.getElementById('emergencyDurationDisplay').textContent = EMERGENCY_DURATIONS[emergencyDurationIdx].label;
+      document.getElementById('emergencyModal').classList.remove('hidden');
+    }
+    function closeEmergencyModal() {
+      document.getElementById('emergencyModal').classList.add('hidden');
+    }
+    function cycleEmergencyDuration() {
+      emergencyDurationIdx = (emergencyDurationIdx + 1) % EMERGENCY_DURATIONS.length;
+      document.getElementById('emergencyDurationDisplay').textContent = EMERGENCY_DURATIONS[emergencyDurationIdx].label;
+    }
+    function activateEmergencyPass() {
+      const dur = EMERGENCY_DURATIONS[emergencyDurationIdx];
+      state.emergencyPassUntil = Date.now() + dur.mins * 60 * 1000;
+      logActivity('pass', `Emergency Pass (${dur.label})`);
+      saveState();
+      setTimeout(() => {
+        closeEmergencyModal();
+        updateEmergencyBanner();
+        showToast(`Emergency Pass active for ${dur.label}`);
+      }, 380);
+    }
+    function endEmergencyPass() {
+      state.emergencyPassUntil = null;
+      saveState();
+      updateEmergencyBanner();
+      showToast('Emergency Pass ended');
+    }
+
+    function updateEmergencyBanner() {
+      const banner = document.getElementById('emergencyBanner');
+      if (state.emergencyPassUntil && state.emergencyPassUntil > Date.now()) {
+        banner.classList.remove('hidden');
+        const leftSecs = Math.ceil((state.emergencyPassUntil - Date.now()) / 1000);
+        const h = Math.floor(leftSecs / 3600);
+        const m = Math.floor((leftSecs % 3600) / 60);
+        const s = leftSecs % 60;
+        document.getElementById('emergencyBannerTimer').textContent = h > 0
+          ? `${h}h ${m.toString().padStart(2, '0')}m`
+          : `${m}:${s.toString().padStart(2, '0')}`;
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function updateActivePassesPill() {
+      const now = Date.now();
+      const activeCount = Object.values(state.activePasses).filter(ts => ts > now).length;
+      const pill = document.getElementById('activePassesPill');
+      if (activeCount > 0) {
+        pill.classList.remove('hidden');
+        pill.classList.add('flex');
+        document.getElementById('activePassesCount').textContent = `${activeCount} Active Pass${activeCount > 1 ? 'es' : ''}`;
+      } else {
+        pill.classList.add('hidden');
+        pill.classList.remove('flex');
+      }
+    }
+
+    // =========================================================================
+    // 9. INITIALIZATION & ?app= DEEP-LINKING
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      generateAppleTouchIcon();
+      loadState();
+      attachTearInteraction(document.getElementById('emergencyStub'), activateEmergencyPass);
+
+      // Check for Apple Shortcuts Deep-Link (?app=YouTube)
+      const params = new URLSearchParams(window.location.search);
+      const deepApp = params.get('app');
+      if (deepApp && deepApp.trim()) {
+        const trackedApp = ensureAppTracked(deepApp.trim());
+        state.shieldAppId = trackedApp.id;
+        state.selectedAppId = trackedApp.id;
+        saveState();
+        switchTab('checkin');
+      } else {
+        switchTab('limits');
+      }
+
+      updateEmergencyBanner();
+      setInterval(() => {
+        updateEmergencyBanner();
+        updateActivePassesPill();
+      }, 1000);
+    });
+  </script>
+</body>
+</html>
